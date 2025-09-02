@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ပစ္စည်းစာရင်းစီမံခန့်ခွဲမှုစနစ်</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            padding-top: 80px; /* Space for the fixed top nav */
+        }
+        .container {
+            max-width: 1200px;
+        }
+        .form-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+        }
+        .btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background-color: #3b82f6;
+            color: white;
+        }
+        .btn-primary:hover {
+            background-color: #2563eb;
+        }
+        .btn-danger {
+            background-color: #ef4444;
+            color: white;
+        }
+        .btn-danger:hover {
+            background-color: #dc2626;
+        }
+        .btn-secondary {
+            background-color: #6b7280;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background-color: #4b5563;
+        }
+        .btn:disabled {
+            background-color: #d1d5db;
+            color: #9ca3af;
+            cursor: not-allowed;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        th {
+            background-color: #e5e7eb;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        tr:hover {
+            background-color: #f9fafb;
+        }
+        .low-stock {
+            color: #ef4444;
+            font-weight: 700;
+        }
+        .loading-spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left-color: #3b82f6;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .top-nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background-color: #1f2937;
+            color: white;
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 40;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .top-nav-links {
+            display: flex;
+            gap: 1rem;
+        }
+        .top-nav-link {
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.2s;
+            cursor: pointer;
+        }
+        .top-nav-link:hover {
+            background-color: #374151;
+        }
+        .top-nav-link.active {
+            background-color: #3b82f6;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    
+    <!-- Login View -->
+    <div id="login-view" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl p-8 shadow-2xl w-full max-w-sm">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">စနစ်သို့ဝင်ရောက်ရန်</h2>
+            <div class="space-y-4">
+                <button type="button" id="login-hein-btn" class="btn btn-primary w-full py-3 text-lg">Hein Win San</button>
+                <button type="button" id="login-htun-btn" class="btn btn-primary w-full py-3 text-lg">Htun Lin Aung (ဝန်ထမ်း)</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Password Modal -->
+    <div id="password-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl p-8 shadow-2xl w-full max-w-sm">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">စကားဝှက်ထည့်ပါ</h2>
+            <form id="password-form" class="space-y-4">
+                <div>
+                    <label for="password-input" class="block text-sm font-medium text-gray-700 mb-1">စကားဝှက်</label>
+                    <input type="password" id="password-input" name="password" class="form-input" required placeholder="စကားဝှက်ထည့်ပါ">
+                </div>
+                <div id="password-error" class="text-red-500 text-sm hidden">စကားဝှက် မှားယွင်းနေပါသည်။</div>
+                <div class="flex justify-end space-x-2">
+                    <button type="button" id="password-cancel-btn" class="btn btn-secondary">ဖျက်သိမ်းမည်</button>
+                    <button type="submit" id="password-submit-btn" class="btn btn-primary">ဝင်ရောက်မည်</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <nav id="top-nav" class="top-nav hidden">
+        <h1 class="text-xl font-bold text-white">ပစ္စည်းစာရင်း</h1>
+        <div class="top-nav-links">
+            <a href="#" class="top-nav-link active" data-view="inventory-list">လက်ကျန်စာရင်း</a>
+            <a href="#" class="top-nav-link" data-view="add-item" id="add-item-link">ပစ္စည်းထည့်သွင်းရန်</a>
+            <a href="#" class="top-nav-link" data-view="sales-history" id="sales-history-link">ရောင်းအားမှတ်တမ်း</a>
+            <a href="#" class="top-nav-link" id="logout-link">ထွက်ရန်</a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main id="main-content" class="p-8 hidden">
+        <div class="container mx-auto bg-white p-8 rounded-xl shadow-lg">
+
+            <!-- View: Inventory List -->
+            <div id="inventory-list" class="view">
+                <h1 class="text-3xl font-bold mb-6 text-center text-gray-800">ပစ္စည်းလက်ကျန်စာရင်း</h1>
+                
+                <!-- Gemini API Features: Summary -->
+                <div class="bg-gray-50 p-6 rounded-lg mb-8 shadow-sm">
+                    <h2 class="text-2xl font-semibold mb-4 text-gray-800">အချက်အလက် အကျဉ်းချုပ်</h2>
+                    <div id="summary-output" class="p-4 bg-white rounded-lg border border-gray-200">
+                        <p id="summary-text" class="text-gray-700">အကျဉ်းချုပ်ကို ဤနေရာတွင် ပြသပါမည်။</p>
+                        <div class="flex items-center space-x-2 mt-4">
+                             <button id="clear-summary-btn" class="btn btn-secondary text-sm">ဖျက်ရန်</button>
+                             <button id="read-summary-btn" class="btn btn-primary hidden">✨ အသံဖြင့်ဖတ်ရန်</button>
+                             <button id="stop-audio-btn" class="btn btn-danger hidden">အသံရပ်ရန်</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Product List -->
+                <div class="bg-gray-50 p-6 rounded-lg shadow-sm overflow-x-auto">
+                    <h2 class="text-2xl font-semibold mb-4 text-gray-800">ပစ္စည်းများ</h2>
+                    <div class="mb-4">
+                        <input type="text" id="search-input" placeholder="ပစ္စည်းအမည်၊ SKU ဖြင့် ရှာဖွေပါ..." class="form-input">
+                    </div>
+                    <table class="min-w-full divide-y divide-gray-200 rounded-lg overflow-hidden shadow">
+                        <thead>
+                            <tr>
+                                <th>ပစ္စည်းအမည်</th>
+                                <th>အရေအတွက်</th>
+                                <th>စျေးနှုန်း</th>
+                                <th>SKU</th>
+                                <th>ဖော်ပြချက်</th>
+                                <th>ပစ္စည်းထားရာနေရာ</th>
+                                <th id="actions-header">လုပ်ဆောင်ချက်</th>
+                            </tr>
+                        </thead>
+                        <tbody id="product-list-body" class="bg-white divide-y divide-gray-200">
+                            <!-- Products will be dynamically inserted here -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Total Value Section -->
+                <div class="mt-8 p-6 bg-blue-50 rounded-lg shadow-sm">
+                    <h2 class="text-2xl font-semibold text-blue-800">စုစုပေါင်းပစ္စည်းတန်ဖိုး</h2>
+                    <p id="total-value" class="text-4xl font-bold mt-2 text-blue-900">0 ကျပ်</p>
+                </div>
+            </div>
+
+            <!-- View: Add New Item -->
+            <div id="add-item" class="view hidden">
+                <h1 class="text-3xl font-bold mb-6 text-center text-gray-800">ပစ္စည်းအသစ်ထည့်သွင်းရန်</h1>
+                
+                <!-- Product Form -->
+                <div class="bg-blue-50 p-6 rounded-lg mb-8 shadow-sm">
+                    <h2 class="text-2xl font-semibold mb-4 text-blue-800">အချက်အလက်များ</h2>
+                    <form id="product-form" class="space-y-4">
+                        <div>
+                            <label for="product-name" class="block text-sm font-medium text-gray-700 mb-1">ပစ္စည်းအမည်</label>
+                            <input type="text" id="product-name" name="product-name" class="form-input" required autocomplete="off" list="product-suggestions">
+                            <datalist id="product-suggestions"></datalist>
+                        </div>
+                        <div>
+                            <label for="product-quantity" class="block text-sm font-medium text-gray-700 mb-1">အရေအတွက်</label>
+                            <input type="number" id="product-quantity" name="product-quantity" class="form-input" required min="0">
+                        </div>
+                        <div>
+                            <label for="product-price" class="block text-sm font-medium text-gray-700 mb-1">စျေးနှုန်း (ကျပ်)</label>
+                            <input type="number" id="product-price" name="product-price" class="form-input" required min="0">
+                        </div>
+                        <div>
+                            <label for="product-sku" class="block text-sm font-medium text-gray-700 mb-1">SKU (ပစ္စည်းကုဒ်)</label>
+                            <input type="text" id="product-sku" name="product-sku" class="form-input" required>
+                        </div>
+                        <div>
+                            <label for="product-description" class="block text-sm font-medium text-gray-700 mb-1">ဖော်ပြချက်</label>
+                            <div class="flex items-center space-x-2">
+                                <textarea id="product-description" name="product-description" class="form-input" rows="4"></textarea>
+                                <button type="button" id="generate-description-btn" class="btn btn-primary whitespace-nowrap self-end">
+                                    <span id="description-btn-text">✨ ဖော်ပြချက်ထုတ်ရန်</span>
+                                    <span id="description-spinner" class="loading-spinner hidden"></span>
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="product-location" class="block text-sm font-medium text-gray-700 mb-1">ပစ္စည်းထားရာနေရာ</label>
+                            <input type="text" id="product-location" name="product-location" class="form-input" placeholder="ဥပမာ: Shelf A, Room 3">
+                        </div>
+                        <div class="flex justify-end space-x-2">
+                            <button type="submit" id="submit-btn" class="btn btn-primary">ထည့်သွင်းမည်</button>
+                            <button type="button" id="cancel-btn" class="btn btn-secondary hidden">ဖျက်သိမ်းမည်</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- View: Sales History -->
+            <div id="sales-history" class="view hidden">
+                <h1 class="text-3xl font-bold mb-6 text-center text-gray-800">ရောင်းအားမှတ်တမ်း</h1>
+                
+                <!-- Sales Analysis Section -->
+                <div class="bg-gray-50 p-6 rounded-lg shadow-sm mb-6">
+                    <h2 class="text-2xl font-semibold mb-4 text-gray-800">ရောင်းအားခွဲခြမ်းစိတ်ဖြာခြင်း</h2>
+                    <p class="text-gray-600 mb-4">အောက်ပါဘောက်စ်ထဲသို့ သင်၏ရောင်းအားအချက်အလက်များကို ထည့်သွင်းပြီး ခွဲခြမ်းစိတ်ဖြာခိုင်းပါ။ ဥပမာ- [2025-09-03] ဝိုင် (၁၂) ပုလင်း၊ ဘီယာ (၅) ဖာ၊ အသားကင် (၁၀) ပွဲ။</p>
+                    <textarea id="sales-data-input" class="form-input mb-4" rows="6" placeholder="ရောင်းအားအချက်အလက်များ ထည့်သွင်းပါ..."></textarea>
+                    <button id="analyze-sales-btn" class="btn btn-primary mb-4 flex items-center space-x-2 justify-center w-full">
+                        <span id="analyze-btn-text">✨ ရောင်းအားခွဲခြမ်းစိတ်ဖြာရန်</span>
+                        <span id="analyze-spinner" class="loading-spinner hidden"></span>
+                    </button>
+                    <div id="sales-analysis-output" class="mt-4 p-4 bg-white rounded-lg border border-gray-200 hidden">
+                        <p id="analysis-text" class="text-gray-700"></p>
+                    </div>
+                </div>
+
+                <!-- Sales History List Section -->
+                <div class="bg-gray-50 p-6 rounded-lg shadow-sm">
+                    <h2 class="text-2xl font-semibold mb-4 text-gray-800 flex justify-between items-center">
+                        ယခင်ရောင်းအားမှတ်တမ်းများ
+                        <button id="clear-history-btn" class="btn btn-danger text-sm py-1 px-2">မှတ်တမ်းဖျက်မည်</button>
+                    </h2>
+                    <ul id="sales-history-list" class="space-y-4">
+                        <!-- Sales records will be dynamically added here -->
+                    </ul>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Modal for confirmation -->
+    <div id="modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-lg p-6 shadow-xl w-full max-w-sm">
+            <h3 class="text-lg font-bold text-gray-800 mb-4">ပစ္စည်းကို ဖျက်ပစ်မည်</h3>
+            <p id="modal-text" class="text-gray-600 mb-6">ဤပစ္စည်းကို ဖျက်ပစ်ရန် သေချာပါသလား။</p>
+            <div class="flex justify-end space-x-4">
+                <button id="cancel-delete-btn" class="btn btn-secondary">မဖျက်လိုပါ</button>
+                <button id="confirm-delete-btn" class="btn btn-danger">ဖျက်မည်</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // UI Elements
+            const loginView = document.getElementById('login-view');
+            const loginHeinBtn = document.getElementById('login-hein-btn');
+            const loginHtunBtn = document.getElementById('login-htun-btn');
+            const passwordModal = document.getElementById('password-modal');
+            const passwordForm = document.getElementById('password-form');
+            const passwordInput = document.getElementById('password-input');
+            const passwordError = document.getElementById('password-error');
+            const passwordCancelBtn = document.getElementById('password-cancel-btn');
+            const topNav = document.getElementById('top-nav');
+            const mainContent = document.getElementById('main-content');
+            const topNavLinks = document.querySelectorAll('.top-nav-link');
+            const views = document.querySelectorAll('.view');
+            const form = document.getElementById('product-form');
+            const productListBody = document.getElementById('product-list-body');
+            const productNameInput = document.getElementById('product-name');
+            const productQuantityInput = document.getElementById('product-quantity');
+            const productPriceInput = document.getElementById('product-price');
+            const productSkuInput = document.getElementById('product-sku');
+            const productDescriptionInput = document.getElementById('product-description');
+            const productLocationInput = document.getElementById('product-location');
+            const submitBtn = document.getElementById('submit-btn');
+            const cancelBtn = document.getElementById('cancel-btn');
+            const modal = document.getElementById('modal');
+            const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+            const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
+            const modalText = document.getElementById('modal-text');
+            const summaryOutput = document.getElementById('summary-output');
+            const summaryText = document.getElementById('summary-text');
+            const productSuggestions = document.getElementById('product-suggestions');
+            const readSummaryBtn = document.getElementById('read-summary-btn');
+            const stopAudioBtn = document.getElementById('stop-audio-btn');
+            const clearSummaryBtn = document.getElementById('clear-summary-btn');
+            const generateDescriptionBtn = document.getElementById('generate-description-btn');
+            const descriptionBtnText = document.getElementById('description-btn-text');
+            const descriptionSpinner = document.getElementById('description-spinner');
+            const searchInput = document.getElementById('search-input');
+            const salesDataInput = document.getElementById('sales-data-input');
+            const analyzeSalesBtn = document.getElementById('analyze-sales-btn');
+            const analyzeBtnText = document.getElementById('analyze-btn-text');
+            const analyzeSpinner = document.getElementById('analyze-spinner');
+            const salesAnalysisOutput = document.getElementById('sales-analysis-output');
+            const analysisText = document.getElementById('analysis-text');
+            const salesHistoryList = document.getElementById('sales-history-list');
+            const clearHistoryBtn = document.getElementById('clear-history-btn');
+            const actionsHeader = document.getElementById('actions-header');
+            const addItemLink = document.getElementById('add-item-link');
+            const salesHistoryLink = document.getElementById('sales-history-link');
+            const logoutLink = document.getElementById('logout-link');
+            const totalValueDisplay = document.getElementById('total-value');
+
+            let editingId = null;
+            let productToDelete = null;
+            let audioContext = null;
+            let audioSource = null;
+            let currentUserRole = null;
+
+            // Hashed passwords for security
+            const ADMIN_HASH = '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918';
+            const STAFF_HASH = '04f8996da763b7a969b1028ee3007569eaf3a635486ddab211d512c85b9df8fb';
+
+            async function sha256(str) {
+                const textAsBuffer = new TextEncoder().encode(str);
+                const hashBuffer = await crypto.subtle.digest('SHA-256', textAsBuffer);
+                const hashArray = Array.from(new Uint8Array(hashBuffer));
+                const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+                return hashHex;
+            }
+
+            // --- Login Logic ---
+            loginHeinBtn.addEventListener('click', () => {
+                currentUserRole = 'owner';
+                loginView.classList.add('hidden');
+                passwordModal.classList.remove('hidden');
+                passwordModal.classList.add('flex');
+                passwordInput.focus();
+            });
+
+            loginHtunBtn.addEventListener('click', () => {
+                currentUserRole = 'staff';
+                loginView.classList.add('hidden');
+                passwordModal.classList.remove('hidden');
+                passwordModal.classList.add('flex');
+                passwordInput.focus();
+            });
+
+            passwordForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const password = passwordInput.value;
+                const inputHash = await sha256(password);
+
+                let correctHash = '';
+                if (currentUserRole === 'owner') {
+                    correctHash = ADMIN_HASH;
+                } else if (currentUserRole === 'staff') {
+                    correctHash = STAFF_HASH;
+                }
+
+                if (inputHash === correctHash) {
+                    passwordModal.classList.add('hidden');
+                    passwordModal.classList.remove('flex');
+                    topNav.classList.remove('hidden');
+                    mainContent.classList.remove('hidden');
+                    loadProducts();
+                    configureUIForRole(currentUserRole);
+                    showView('inventory-list');
+                } else {
+                    passwordError.classList.remove('hidden');
+                    passwordInput.value = '';
+                    passwordInput.focus();
+                }
+            });
+
+            passwordCancelBtn.addEventListener('click', () => {
+                passwordModal.classList.add('hidden');
+                passwordModal.classList.remove('flex');
+                loginView.classList.remove('hidden');
+                passwordError.classList.add('hidden');
+                passwordInput.value = '';
+                currentUserRole = null;
+            });
+            
+            // --- Logout Logic ---
+            logoutLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                currentUserRole = null;
+                topNav.classList.add('hidden');
+                mainContent.classList.add('hidden');
+                loginView.classList.remove('hidden');
+                passwordModal.classList.add('hidden');
+                passwordModal.classList.remove('flex');
+                passwordInput.value = '';
+                passwordError.classList.add('hidden');
+            });
+
+            // --- Role-based UI configuration ---
+            const configureUIForRole = (role) => {
+                const deleteButtons = document.querySelectorAll('.delete-btn');
+                const clearHistoryBtn = document.getElementById('clear-history-btn');
+                
+                if (role === 'staff') {
+                    deleteButtons.forEach(btn => btn.classList.add('hidden'));
+                    clearHistoryBtn.classList.add('hidden');
+                } else {
+                    deleteButtons.forEach(btn => btn.classList.remove('hidden'));
+                    clearHistoryBtn.classList.remove('hidden');
+                }
+            };
+
+            // --- View Navigation Logic ---
+            const showView = (viewId) => {
+                views.forEach(view => {
+                    view.classList.add('hidden');
+                });
+                document.getElementById(viewId).classList.remove('hidden');
+
+                topNavLinks.forEach(link => {
+                    link.classList.remove('active');
+                });
+                document.querySelector(`[data-view="${viewId}"]`).classList.add('active');
+
+                // Load and render sales history when the view is active
+                if (viewId === 'sales-history') {
+                    renderSalesHistory();
+                }
+            };
+
+            topNavLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const viewId = link.dataset.view;
+                    showView(viewId);
+                });
+            });
+
+            // Load products from localStorage
+            const loadProducts = (filteredProducts = null) => {
+                const products = filteredProducts || JSON.parse(localStorage.getItem('products')) || [];
+                productListBody.innerHTML = '';
+                products.forEach(product => addProductToDOM(product));
+                configureUIForRole(currentUserRole);
+                calculateTotalValue(products);
+                generateAndDisplaySummary(products); // Automatically generate and display summary
+            };
+
+            // Save products to localStorage
+            const saveProducts = (products) => {
+                localStorage.setItem('products', JSON.stringify(products));
+                loadProducts();
+            };
+
+            // Add or update a product
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                
+                const productName = productNameInput.value;
+                const productQuantity = parseInt(productQuantityInput.value, 10);
+                const productPrice = parseFloat(productPriceInput.value);
+                const productSku = productSkuInput.value;
+                const productDescription = productDescriptionInput.value;
+                const productLocation = productLocationInput.value;
+
+                const products = JSON.parse(localStorage.getItem('products')) || [];
+
+                if (editingId) {
+                    // Update existing product
+                    const productIndex = products.findIndex(p => p.id === editingId);
+                    if (productIndex > -1) {
+                        products[productIndex].name = productName;
+                        products[productIndex].quantity = productQuantity;
+                        products[productIndex].price = productPrice;
+                        products[productIndex].sku = productSku;
+                        products[productIndex].description = productDescription;
+                        products[productIndex].location = productLocation;
+                    }
+                    editingId = null;
+                    submitBtn.textContent = 'ထည့်သွင်းမည်';
+                    cancelBtn.classList.add('hidden');
+                } else {
+                    // Add new product
+                    const newProduct = {
+                        id: Date.now(),
+                        name: productName,
+                        quantity: productQuantity,
+                        price: productPrice,
+                        sku: productSku,
+                        description: productDescription,
+                        location: productLocation
+                    };
+                    products.push(newProduct);
+                }
+                
+                saveProducts(products);
+                form.reset();
+                showView('inventory-list');
+            });
+
+            // Edit product
+            const editProduct = (id) => {
+                const products = JSON.parse(localStorage.getItem('products'));
+                const product = products.find(p => p.id === id);
+                if (product) {
+                    productNameInput.value = product.name;
+                    productQuantityInput.value = product.quantity;
+                    productPriceInput.value = product.price;
+                    productSkuInput.value = product.sku;
+                    productDescriptionInput.value = product.description || '';
+                    productLocationInput.value = product.location || '';
+                    editingId = id;
+                    submitBtn.textContent = 'သိမ်းမည်';
+                    cancelBtn.classList.remove('hidden');
+                    showView('add-item');
+                }
+            };
+
+            // Cancel edit
+            cancelBtn.addEventListener('click', () => {
+                form.reset();
+                editingId = null;
+                submitBtn.textContent = 'ထည့်သွင်းမည်';
+                cancelBtn.classList.add('hidden');
+            });
+
+            // Delete product
+            const deleteProduct = (id) => {
+                productToDelete = id;
+                modalText.textContent = 'ဤပစ္စည်းကို ဖျက်ပစ်ရန် သေချာပါသလား။ ဤလုပ်ဆောင်ချက်ကို ပြန်လည်ပြင်ဆင်၍မရပါ။';
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            };
+
+            confirmDeleteBtn.addEventListener('click', () => {
+                const products = JSON.parse(localStorage.getItem('products')).filter(p => p.id !== productToDelete);
+                saveProducts(products);
+                closeModal();
+            });
+
+            cancelDeleteBtn.addEventListener('click', () => {
+                closeModal();
+            });
+
+            const closeModal = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                productToDelete = null;
+            };
+
+            // Add product to the DOM table
+            const addProductToDOM = (product) => {
+                const row = document.createElement('tr');
+                row.className = 'text-gray-700';
+
+                const quantityClass = product.quantity < 10 ? 'low-stock' : '';
+                const description = product.description || '';
+                const location = product.location || '';
+                
+                const deleteBtnClass = currentUserRole === 'staff' ? 'hidden' : '';
+
+                row.innerHTML = `
+                    <td class="whitespace-nowrap">${product.name}</td>
+                    <td class="whitespace-nowrap ${quantityClass}">${product.quantity}</td>
+                    <td class="whitespace-nowrap">${product.price.toLocaleString()} ကျပ်</td>
+                    <td class="whitespace-nowrap">${product.sku}</td>
+                    <td class="max-w-xs overflow-hidden text-ellipsis whitespace-nowrap">${description}</td>
+                    <td class="whitespace-nowrap">${location}</td>
+                    <td class="whitespace-nowrap">
+                        <button class="btn btn-primary text-xs py-1 px-2" onclick="editProduct(${product.id})">တည်းဖြတ်</button>
+                        <button class="btn btn-danger text-xs py-1 px-2 delete-btn ${deleteBtnClass}" onclick="deleteProduct(${product.id})">ဖျက်မည်</button>
+                    </td>
+                `;
+                productListBody.appendChild(row);
+                actionsHeader.classList.remove('hidden');
+            };
+
+            // Calculate and display total inventory value
+            const calculateTotalValue = (products) => {
+                const total = products.reduce((sum, product) => sum + (product.quantity * product.price), 0);
+                totalValueDisplay.textContent = `${total.toLocaleString()} ကျပ်`;
+            };
+            
+            // --- Search Functionality ---
+            searchInput.addEventListener('input', () => {
+                const query = searchInput.value.toLowerCase();
+                const products = JSON.parse(localStorage.getItem('products')) || [];
+                const filteredProducts = products.filter(product => 
+                    product.name.toLowerCase().includes(query) ||
+                    product.sku.toLowerCase().includes(query) ||
+                    (product.location && product.location.toLowerCase().includes(query))
+                );
+                loadProducts(filteredProducts);
+            });
+
+            // --- Gemini API Integrations ---
+
+            const API_KEY = ""; // Canvas will provide this. Do not change.
+
+            // 1. Product Name Suggestions (Generative AI)
+            let suggestionTimeout;
+            productNameInput.addEventListener('input', () => {
+                if (suggestionTimeout) {
+                    clearTimeout(suggestionTimeout);
+                }
+                const query = productNameInput.value;
+                if (query.length > 2) {
+                    suggestionTimeout = setTimeout(() => {
+                        fetchProductSuggestions(query);
+                    }, 500);
+                } else {
+                    productSuggestions.innerHTML = '';
+                }
+            });
+
+            async function fetchProductSuggestions(query) {
+                const prompt = `Suggest a list of 5 related product names for "${query}" in Burmese. Use simple, common names. Respond with a JSON array of strings only.`;
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${API_KEY}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: prompt }] }],
+                            generationConfig: {
+                                responseMimeType: "application/json",
+                                responseSchema: {
+                                    type: "ARRAY",
+                                    items: {
+                                        type: "STRING"
+                                    }
+                                }
+                            }
+                        })
+                    });
+                    const result = await response.json();
+                    const suggestions = JSON.parse(result.candidates[0].content.parts[0].text);
+                    productSuggestions.innerHTML = '';
+                    suggestions.forEach(suggestion => {
+                        const option = document.createElement('option');
+                        option.value = suggestion;
+                        productSuggestions.appendChild(option);
+                    });
+                } catch (error) {
+                    console.error("Error fetching suggestions:", error);
+                }
+            }
+            
+            // 2. Product Description Generation (Generative AI)
+            generateDescriptionBtn.addEventListener('click', async () => {
+                const productName = productNameInput.value;
+                const productPrice = productPriceInput.value;
+                if (!productName || !productPrice) {
+                    productDescriptionInput.value = 'ကျေးဇူးပြု၍ ထုတ်ကုန်အမည်နှင့် စျေးနှုန်းကို ထည့်သွင်းပေးပါ။';
+                    return;
+                }
+                
+                descriptionBtnText.textContent = 'ထုတ်လုပ်နေသည်...';
+                descriptionSpinner.classList.remove('hidden');
+                generateDescriptionBtn.disabled = true;
+
+                const prompt = `Write a short, compelling product description in Burmese for a product named "${productName}" with a price of ${productPrice} ကျပ်. The description should be friendly and encourage a purchase.`;
+
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${API_KEY}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                    });
+                    const result = await response.json();
+                    const description = result.candidates[0].content.parts[0].text;
+                    productDescriptionInput.value = description;
+                } catch (error) {
+                    console.error("Error generating description:", error);
+                    productDescriptionInput.value = 'ဖော်ပြချက်ထုတ်လုပ်ရာတွင် အမှားအယွင်းတစ်ခု ဖြစ်ပွားခဲ့ပါသည်။';
+                } finally {
+                    descriptionBtnText.textContent = '✨ ဖော်ပြချက်ထုတ်ရန်';
+                    descriptionSpinner.classList.add('hidden');
+                    generateDescriptionBtn.disabled = false;
+                }
+            });
+
+            // 3. Generate Inventory Summary (Generative AI)
+            async function generateAndDisplaySummary(products) {
+                if (products.length === 0) {
+                    summaryText.textContent = 'ပစ္စည်းစာရင်းတွင် ထုတ်ကုန်များ မရှိသေးပါ။ ထည့်သွင်းပေးပါ။';
+                    return;
+                }
+
+                const productListString = products.map(p => `အမည်: ${p.name}, အရေအတွက်: ${p.quantity}, စျေးနှုန်း: ${p.price} ကျပ်`).join('; ');
+                const prompt = `Here is my inventory data: [${productListString}]. Provide a concise summary in Burmese, including total value, total number of items, and any low-stock alerts (quantity below 10). The summary should be easy to read and use friendly language.`;
+                
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${API_KEY}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                    });
+                    const result = await response.json();
+                    const summary = result.candidates[0].content.parts[0].text;
+                    summaryText.textContent = summary;
+                    readSummaryBtn.classList.remove('hidden');
+                } catch (error) {
+                    console.error("Error generating summary:", error);
+                    summaryText.textContent = 'အကျဉ်းချုပ်ထုတ်လုပ်ရာတွင် အမှားအယွင်းတစ်ခု ဖြစ်ပွားခဲ့ပါသည်။';
+                }
+            }
+
+            // Clear summary
+            clearSummaryBtn.addEventListener('click', () => {
+                summaryText.textContent = '';
+                readSummaryBtn.classList.add('hidden');
+                stopAudioBtn.classList.add('hidden');
+            });
+
+
+            // 4. Text-to-Speech (TTS)
+            readSummaryBtn.addEventListener('click', async () => {
+                const text = summaryText.textContent;
+                if (!text || text.includes('အမှားအယွင်း')) return;
+
+                readSummaryBtn.classList.add('hidden');
+                stopAudioBtn.classList.remove('hidden');
+
+                const payload = {
+                    contents: [{ parts: [{ text: text }] }],
+                    generationConfig: {
+                        responseModalities: ["AUDIO"],
+                        speechConfig: {
+                            voiceConfig: {
+                                prebuiltVoiceConfig: { voiceName: "Iapetus" }
+                            }
+                        }
+                    },
+                    model: "gemini-2.5-flash-preview-tts"
+                };
+
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${API_KEY}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const result = await response.json();
+                    const audioData = result?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+                    const mimeType = result?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.mimeType;
+
+                    if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                        const sampleRate = parseInt(mimeType.match(/rate=(\d+)/)[1], 10);
+                        const pcmData = base64ToArrayBuffer(audioData);
+                        const pcm16 = new Int16Array(pcmData);
+                        const wavBlob = pcmToWav(pcm16, sampleRate);
+                        const audioUrl = URL.createObjectURL(wavBlob);
+                        
+                        if (audioContext) {
+                            audioContext.close();
+                        }
+                        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                        const audio = new Audio(audioUrl);
+                        audio.play();
+
+                        audio.onended = () => {
+                            stopAudioBtn.classList.add('hidden');
+                            readSummaryBtn.classList.remove('hidden');
+                        };
+                    } else {
+                         summaryText.textContent = 'အသံဖိုင်ထုတ်လုပ်ရာတွင် အမှားအယွင်းတစ်ခု ဖြစ်ပွားခဲ့ပါသည်။';
+                    }
+                } catch (error) {
+                    console.error("Error generating audio:", error);
+                    summaryText.textContent = 'အသံဖိုင်ထုတ်လုပ်ရာတွင် အမှားအယွင်းတစ်ခု ဖြစ်ပွားခဲ့ပါသည်။';
+                }
+            });
+
+            stopAudioBtn.addEventListener('click', () => {
+                if (audioSource) {
+                    audioSource.stop();
+                }
+                stopAudioBtn.classList.add('hidden');
+                readSummaryBtn.classList.remove('hidden');
+            });
+
+            // --- New Gemini API Feature: Sales Analysis ---
+            analyzeSalesBtn.addEventListener('click', async () => {
+                const salesData = salesDataInput.value;
+                if (!salesData) {
+                    analysisText.textContent = 'ကျေးဇူးပြု၍ ရောင်းအားအချက်အလက်များ ထည့်သွင်းပေးပါ။';
+                    salesAnalysisOutput.classList.remove('hidden');
+                    return;
+                }
+
+                analyzeBtnText.textContent = 'ခွဲခြမ်းစိတ်ဖြာနေသည်...';
+                analyzeSpinner.classList.remove('hidden');
+                analyzeSalesBtn.disabled = true;
+
+                // Save the sales record to local storage
+                saveSalesRecord(salesData);
+                
+                const prompt = `Analyze the following daily sales data in Burmese. Highlight key trends, identify the best-selling items, and provide actionable business advice based on the data. Ensure the output is easy to read and well-structured.\n\nSales Data:\n${salesData}`;
+
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${API_KEY}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                    });
+                    const result = await response.json();
+                    const analysis = result.candidates[0].content.parts[0].text;
+                    analysisText.textContent = analysis;
+                    salesAnalysisOutput.classList.remove('hidden');
+                } catch (error) {
+                    console.error("Error generating sales analysis:", error);
+                    analysisText.textContent = 'ရောင်းအားခွဲခြမ်းစိတ်ဖြာရာတွင် အမှားအယွင်းတစ်ခု ဖြစ်ပွားခဲ့ပါသည်။';
+                } finally {
+                    analyzeBtnText.textContent = '✨ ရောင်းအားခွဲခြမ်းစိတ်ဖြာရန်';
+                    analyzeSpinner.classList.add('hidden');
+                    analyzeSalesBtn.disabled = false;
+                }
+            });
+
+            // --- Sales History Logic ---
+            const saveSalesRecord = (text) => {
+                const salesHistory = JSON.parse(localStorage.getItem('salesHistory')) || [];
+                const record = {
+                    date: new Date().toLocaleString('my-MM', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                    }),
+                    text: text
+                };
+                salesHistory.unshift(record); // Add to the beginning of the list
+                localStorage.setItem('salesHistory', JSON.stringify(salesHistory));
+                renderSalesHistory();
+            };
+
+            const renderSalesHistory = () => {
+                const salesHistory = JSON.parse(localStorage.getItem('salesHistory')) || [];
+                salesHistoryList.innerHTML = '';
+                if (salesHistory.length === 0) {
+                    salesHistoryList.innerHTML = '<li class="text-gray-500 text-center py-4">မှတ်တမ်းများ မရှိသေးပါ။</li>';
+                    return;
+                }
+
+                salesHistory.forEach(record => {
+                    const li = document.createElement('li');
+                    li.className = 'p-4 bg-white rounded-lg border border-gray-200 shadow-sm';
+                    li.innerHTML = `
+                        <p class="text-gray-400 text-sm mb-2">${record.date}</p>
+                        <p class="text-gray-700">${record.text}</p>
+                    `;
+                    salesHistoryList.appendChild(li);
+                });
+                
+                // Configure clear history button visibility based on role
+                if (currentUserRole === 'staff') {
+                    clearHistoryBtn.classList.add('hidden');
+                } else {
+                    clearHistoryBtn.classList.remove('hidden');
+                }
+            };
+
+            clearHistoryBtn.addEventListener('click', () => {
+                localStorage.removeItem('salesHistory');
+                renderSalesHistory();
+            });
+
+
+            function base64ToArrayBuffer(base64) {
+                const binary_string = window.atob(base64);
+                const len = binary_string.length;
+                const bytes = new Uint8Array(len);
+                for (let i = 0; i < len; i++) {
+                    bytes[i] = binary_string.charCodeAt(i);
+                }
+                return bytes.buffer;
+            }
+
+            function pcmToWav(pcmData, sampleRate) {
+                const pcm16Data = pcmData;
+                const numSamples = pcm16Data.length;
+                const buffer = new ArrayBuffer(44 + numSamples * 2);
+                const view = new DataView(buffer);
+                
+                // RIFF identifier
+                writeString(view, 0, 'RIFF');
+                // file length
+                view.setUint32(4, 36 + numSamples * 2, true);
+                // RIFF type
+                writeString(view, 8, 'WAVE');
+                // format chunk identifier
+                writeString(view, 12, 'fmt ');
+                // format chunk length
+                view.setUint32(16, 16, true);
+                // sample format (1 = PCM)
+                view.setUint16(20, 1, true);
+                // channel count (1)
+                view.setUint16(22, 1, true);
+                // sample rate
+                view.setUint32(24, sampleRate, true);
+                // byte rate (sample rate * block align)
+                view.setUint32(28, sampleRate * 2, true);
+                // block align (channel count * bytes per sample)
+                view.setUint16(32, 2, true);
+                // bits per sample
+                view.setUint16(34, 16, true);
+                // data chunk identifier
+                writeString(view, 36, 'data');
+                // data chunk length
+                view.setUint32(40, numSamples * 2, true);
+
+                // write the PCM samples
+                let offset = 44;
+                for (let i = 0; i < numSamples; i++) {
+                    view.setInt16(offset, pcm16Data[i], true);
+                    offset += 2;
+                }
+                
+                return new Blob([view], { type: 'audio/wav' });
+            }
+
+            function writeString(view, offset, string) {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            }
+            
+            // Make functions globally available for inline onclick
+            window.editProduct = editProduct;
+            window.deleteProduct = deleteProduct;
+
+        });
+    </script>
+</body>
+</html>
